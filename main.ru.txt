@@ -1,0 +1,42 @@
+from flask import Flask, request, jsonify
+import requests
+import os
+
+app = Flask(__name__)
+
+# Получаем токен и URL из настроек Render
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+WEB_APP_URL = os.getenv("WEB_APP_URL")
+
+TELEGRAM_API = f"https://api.telegram.org/bot{BOT_TOKEN}"
+
+@app.route("/webhook", methods=["POST"])
+def telegram_webhook():
+    data = request.get_json()
+    
+    # Получаем ID чата и текст сообщения
+    chat_id = data["message"]["chat"]["id"]
+    text = data["message"].get("text", "")
+    
+    # Отвечаем только на /start
+    if text == "/start":
+        # Формируем кнопку Web App
+        reply_markup = {
+            "inline_keyboard": [[
+                {
+                    "text": "🎮 Играть в StepDrop",
+                    "web_app": {"url": WEB_APP_URL}
+                }
+            ]]
+        }
+        
+        requests.post(
+            f"{TELEGRAM_API}/sendMessage",
+            json={
+                "chat_id": chat_id,
+                "text": "Привет! 👣\nХоди — получай подарки!\nНажми кнопку ниже:",
+                "reply_markup": reply_markup
+            }
+        )
+    
+    return jsonify({"ok": True})
